@@ -898,6 +898,15 @@ document.getElementById('cookiesForm')?.addEventListener('submit', async functio
 	button.disabled = true;
 	status.textContent = 'Updating cookies…';
 	try {
+		const signIn = (await file.text()).split(/\r?\n/)
+			.map(line => line.replace(/^#HttpOnly_/, '').split('\t'))
+			.filter(fields => fields.length === 7 && /(^|\.)youtube\.com$/i.test(fields[0]) &&
+				/^(SID|SAPISID|__Secure-[13]P(?:SID|APISID))$/.test(fields[5]));
+		if (signIn.length && signIn.every(fields => fields[4] !== '' && fields[4] !== '0' &&
+			Number(fields[4]) <= Date.now() / 1000)) {
+			status.textContent = 'The YouTube sign-in cookies in this file have expired. Export fresh cookies from a signed-in YouTube session. Your saved cookies have not been changed.';
+			return;
+		}
 		const response = await fetch('/api/cookies', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/octet-stream', 'X-StreamBot-Upload': 'cookies' },

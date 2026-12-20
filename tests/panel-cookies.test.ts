@@ -39,6 +39,11 @@ test('admin can replace cookies used by new yt-dlp processes', async () => {
         expect(page).toContain('id="cookiesForm"');
         expect((await upload(jar, cookie, '')).status).toBe(403);
         expect((await upload(jar, cookie)).ok).toBe(true);
+        const expired = '# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1\t__Secure-3PSID\tfixture\n';
+        const rejected = await upload(expired, cookie);
+        expect(rejected.status).toBe(400);
+        expect((await rejected.json()).message).toContain('have expired');
+        expect(fs.readFileSync(managed, 'utf8')).toBe(jar);
         expect((await upload('wrong format', cookie)).status).toBe(400);
         expect((await upload('a'.repeat(1024 * 1024 + 1), cookie)).status).toBe(413);
         expect(fs.readFileSync(managed, 'utf8')).toBe(jar);

@@ -1,5 +1,5 @@
 import express, { Router } from 'express';
-import { replaceCookieFile, validCookieFile } from '../../utils/cookie-file.js';
+import { expiredYouTubeSignIn, replaceCookieFile, validCookieFile } from '../../utils/cookie-file.js';
 
 const router = Router();
 const readFile = express.raw({ type: 'application/octet-stream', limit: '1mb', inflate: false });
@@ -17,6 +17,10 @@ router.post('/api/cookies', (req, res) => {
         }
         if (!Buffer.isBuffer(req.body) || !validCookieFile(req.body)) {
             res.status(400).json({ message: 'Choose a Netscape cookies.txt file containing at least one cookie.' });
+            return;
+        }
+        if (expiredYouTubeSignIn(req.body)) {
+            res.status(400).json({ message: 'The YouTube sign-in cookies in this file have expired. Export fresh cookies from a signed-in YouTube session. Your saved cookies have not been changed.' });
             return;
         }
         try {

@@ -24,6 +24,18 @@ export function validCookieFile(data: Buffer): boolean {
     return count > 0;
 }
 
+// Check dates only; a future expiry cannot guarantee that YouTube still
+// accepts a session (cookies can also be revoked or rotated).
+export function expiredYouTubeSignIn(data: Buffer, now = Date.now() / 1000): boolean {
+    const signIn = data.toString('utf8').split(/\r?\n/)
+        .map(line => line.replace(/^#HttpOnly_/, '').split('\t'))
+        .filter(fields => fields.length === 7 &&
+            /(^|\.)youtube\.com$/i.test(fields[0]) &&
+            /^(SID|SAPISID|__Secure-[13]P(?:SID|APISID))$/.test(fields[5]));
+    return signIn.length > 0 && signIn.every(fields =>
+        fields[4] !== '' && fields[4] !== '0' && Number(fields[4]) <= now);
+}
+
 export function replaceCookieFile(data: Buffer) {
     fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
     const staging = path.join(directory, randomUUID());
