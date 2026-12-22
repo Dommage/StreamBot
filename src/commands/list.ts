@@ -1,6 +1,6 @@
 import { BaseCommand } from "./base.js";
 import { CommandContext, Video } from "../types/index.js";
-import fs from 'fs';
+import { libraryFiles } from '../utils/video-library.js';
 import path from 'path';
 import config from "../config.js";
 
@@ -11,7 +11,7 @@ export default class ListCommand extends BaseCommand {
 
 	async execute(context: CommandContext): Promise<void> {
 		// Always refresh video list from filesystem
-		const videoFiles = fs.readdirSync(config.videosDir);
+		const videoFiles = libraryFiles();
 		const refreshedVideos = videoFiles.map(file => {
 			const fileName = path.parse(file).name;
 			return { name: fileName, path: path.join(config.videosDir, file) };

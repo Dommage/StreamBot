@@ -3,7 +3,7 @@ import { CommandContext } from "../types/index.js";
 import { MediaService } from "../services/media.js";
 import { ErrorUtils, GeneralUtils } from '../utils/shared.js';
 import { tokenize, parseHeaderFlags, hasHeaderFlags } from '../utils/headers.js';
-import fs from 'fs';
+import { libraryFiles } from '../utils/video-library.js';
 import path from 'path';
 import config from "../config.js";
 
@@ -56,7 +56,7 @@ export default class PlayCommand extends BaseCommand {
 			await this.handleUrl(context, input, headers);
 		} else {
 			// Refresh video list from disk before matching
-			const videoFiles = fs.readdirSync(config.videosDir);
+			const videoFiles = libraryFiles();
 			const refreshedVideos = videoFiles.map(file => ({
 				name: path.parse(file).name,
 				path: path.join(config.videosDir, file)

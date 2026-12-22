@@ -305,6 +305,7 @@ export interface MediaSource {
  	title: string;
  	type: 'youtube' | 'twitch' | 'local' | 'url';
  	isLive?: boolean;
+	downloadable?: boolean;
  	headers?: Record<string, string>;
 }
 

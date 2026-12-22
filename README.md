@@ -194,6 +194,13 @@ docker compose -f docker-compose-warp.yml up -d
 
 ### File playback controls
 
+Completed YouTube downloads, Twitch VODs, and other finite videos recognized by
+yt-dlp are kept in `VIDEOS_DIR`. They appear in the web library and `$list` and
+can be replayed with `$play <video_name>`. Playing the same source URL again
+reuses the saved file, even after a restart. Delete unwanted files from the web
+library to reclaim disk space. Live broadcasts continue to stream without being
+archived. In-progress downloads are hidden and failed downloads are cleaned up.
+
 Use the configured command prefix in the command channel. For example, with the prefix `!!`, use `!!rewind 30s`.
 
 | Command | Effect |

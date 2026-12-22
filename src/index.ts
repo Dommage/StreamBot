@@ -3,6 +3,7 @@ import config from "./config.js";
 import fs from 'fs';
 import path from 'path';
 import logger from './utils/logger.js';
+import { libraryFiles } from './utils/video-library.js';
 import { downloadExecutable, checkForUpdatesAndUpdate } from './utils/yt-dlp.js';
 
 // Import event handlers
@@ -65,7 +66,7 @@ if (!fs.existsSync(config.previewCacheDir)) {
 }
 
 // Get all video files
-const videoFiles = fs.readdirSync(config.videosDir);
+const videoFiles = libraryFiles();
 
 // Create an array of video objects
 let videos = videoFiles.map(file => {

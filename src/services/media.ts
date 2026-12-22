@@ -3,7 +3,8 @@ import { TwitchStream, MediaSource } from '../types/index.js';
 import config from "../config.js";
 import logger from '../utils/logger.js';
 import { Youtube } from '../utils/youtube.js';
-import ytdl, { downloadToTempFile } from '../utils/yt-dlp.js';
+import ytdl from '../utils/yt-dlp.js';
+import { downloadToLibrary, savedVideo } from '../utils/video-library.js';
 import { GeneralUtils } from '../utils/shared.js';
 import { YTResponse } from '../types/index.js';
 import path from 'path';
@@ -17,6 +18,8 @@ export class MediaService {
 
 	public async resolveMediaSource(url: string, headers?: Record<string, string>): Promise<MediaSource | null> {
 		try {
+			const saved = savedVideo(url);
+			if (saved) return this._resolveLocalSource(saved);
 			if (url.includes('youtube.com/') || url.includes('youtu.be/')) {
 				return await this._resolveYouTubeSource(url);
 			} else if (url.includes('twitch.tv/')) {
@@ -82,17 +85,17 @@ export class MediaService {
 		}
 	}
 
-	public async downloadYouTubeVideo(url: string): Promise<string | null> {
+	public async downloadYouTubeVideo(url: string, title?: string, headers?: Record<string, string>): Promise<string | null> {
 		try {
 			const ytDlpDownloadOptions = {
 				format: `bestvideo[height<=${config.height || 720}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=${config.height || 720}]+bestaudio/best[height<=${config.height || 720}]/best`,
 				noPlaylist: true,
+				addHeader: headers ? Object.entries(headers).map(([key, value]) => `${key}:${value}`) : undefined,
 			};
 
-			const tempFilePath = await downloadToTempFile(url, ytDlpDownloadOptions);
-			return tempFilePath;
+			return await downloadToLibrary(url, title || 'Video', ytDlpDownloadOptions);
 		} catch (error) {
-			logger.error("Failed to download YouTube video:", error);
+			logger.error("Failed to save video to library:", error);
 			return null;
 		}
 	
@@ -105,7 +108,8 @@ export class MediaService {
 			return {
 				url: streamUrl,
 				title: `twitch.tv/${twitchId}`,
-				type: 'twitch'
+				type: 'twitch',
+				isLive: !url.includes('/videos/')
 			};
 		}
 		return null;
@@ -156,6 +160,8 @@ export class MediaService {
 					url: streamUrl,
 					title: metadata.title,
 					type: 'url',
+					downloadable: metadata.duration > 0 && metadata.is_live !== true &&
+						(metadata as any).live_status !== 'is_live',
 					headers
 				};
 			}
@@ -204,11 +210,7 @@ export class MediaService {
 		try {
 			const searchResult = await this.youtube.searchAndGetPageUrl(query);
 			if (searchResult.pageUrl && searchResult.title) {
-				return {
-					url: searchResult.pageUrl,
-					title: searchResult.title,
-					type: 'youtube'
-				};
+				return this.resolveMediaSource(searchResult.pageUrl);
 			}
 			return null;
 		} catch (error) {

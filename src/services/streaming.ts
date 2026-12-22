@@ -175,7 +175,8 @@ export class StreamingService {
 		logger.info(`Playing from queue: ${queueItem.title} (${queueItem.url})`);
 
 		// Use streaming service to play the video with video parameters
-		await this.playVideo(message, queueItem.url, queueItem.title, videoParams, queueItem.headers, onStarted);
+		const source = /^https?:\/\//i.test(queueItem.originalInput || '') ? queueItem.originalInput : queueItem.url;
+		await this.playVideo(message, source, queueItem.title, videoParams, queueItem.headers, onStarted);
 	}
 
 	private async getVideoParameters(videoUrl: string, headers?: Record<string, string>): Promise<{ width: number, height: number, fps?: number, bitrate?: number } | undefined> {
@@ -334,27 +335,27 @@ export class StreamingService {
 		}
 	}
 
-	private async handleDownload(message: Message, videoSource: string, title?: string): Promise<string | null> {
-		const downloadMessage = await message.reply(`📥 Downloading \`${title || 'YouTube video'}\`...`).catch(e => {
+	private async handleDownload(message: Message, videoSource: string, title?: string, headers?: Record<string, string>): Promise<string | null> {
+		const downloadMessage = await message.reply(`📥 Downloading \`${title || 'video'}\` to the library...`).catch(e => {
 			logger.warn("Failed to send 'Downloading...' message:", e);
 			return null;
 		});
 
 		try {
 			logger.info(`Downloading ${title || videoSource}...`);
-			const tempFilePath = await this.mediaService.downloadYouTubeVideo(videoSource);
+			const savedFile = await this.mediaService.downloadYouTubeVideo(videoSource, title, headers);
 
-			if (tempFilePath) {
+			if (savedFile) {
 				logger.info(`Finished downloading ${title || videoSource}`);
 				if (downloadMessage) {
 					await downloadMessage.delete().catch(e => logger.warn("Failed to delete 'Downloading...' message:", e));
 				}
-				return tempFilePath;
+				return savedFile;
 			}
-			throw new Error('Download failed, no temp file path returned.');
+			throw new Error('Download failed, no saved file returned.');
 		} catch (error) {
-			logger.error(`Failed to download YouTube video: ${videoSource}`, error);
-			const errorMessage = `❌ Failed to download \`${title || 'YouTube video'}\`.`;
+			logger.error(`Failed to download video: ${videoSource}`, error);
+			const errorMessage = `❌ Failed to download \`${title || 'video'}\`.`;
 			if (downloadMessage) {
 				await downloadMessage.edit(errorMessage).catch(e => logger.warn("Failed to edit 'Downloading...' message:", e));
 			} else {
@@ -364,19 +365,21 @@ export class StreamingService {
 		}
 	}
 
-	private async prepareVideoSource(message: Message, videoSource: string, title?: string, headers?: Record<string, string>): Promise<{ inputForFfmpeg: any, tempFilePath: string | null }> {
+	private async prepareVideoSource(message: Message, videoSource: string, title?: string, headers?: Record<string, string>): Promise<{ inputForFfmpeg: any }> {
 		const mediaSource = await this.mediaService.resolveMediaSource(videoSource, headers);
 
-		if (mediaSource && mediaSource.type === 'youtube' && !mediaSource.isLive) {
-			const tempFilePath = await this.handleDownload(message, videoSource, title);
-			if (tempFilePath) {
-				return { inputForFfmpeg: tempFilePath, tempFilePath };
+		if (mediaSource && ((mediaSource.type === 'youtube' && !mediaSource.isLive) ||
+			(mediaSource.type === 'twitch' && mediaSource.isLive === false) || mediaSource.downloadable)) {
+			const downloadSource = mediaSource.type === 'youtube' ? mediaSource.url : videoSource;
+			const savedFile = await this.handleDownload(message, downloadSource, mediaSource.title || title, headers);
+			if (savedFile) {
+				return { inputForFfmpeg: savedFile };
 			}
 			// Download failed, throw to stop playback
 			throw new Error('Failed to prepare video source due to download failure.');
 		}
 
-		return { inputForFfmpeg: mediaSource ? mediaSource.url : videoSource, tempFilePath: null };
+		return { inputForFfmpeg: mediaSource ? mediaSource.url : videoSource };
 	}
 
 	private async executeStreamWorkflow(input: any, options: any, message: Message, title: string, source: string, onStarted?: () => void): Promise<void> {
@@ -387,7 +390,7 @@ export class StreamingService {
 		await this.executeStream(controller, input, options, message, title, source);
 	}
 
-	private async finalizeStream(message: Message, tempFile: string | null, session: number): Promise<void> {
+	private async finalizeStream(message: Message, session: number): Promise<void> {
 		// Skipped: the next item's playback has taken over the queue and the stream status
 		if (session === this.playbackSession) {
 			if (!this.streamStatus.manualStop && this.controller && !this.controller.signal.aborted) {
@@ -396,14 +399,6 @@ export class StreamingService {
 				this.queueService.setPlaying(false);
 				this.queueService.resetCurrentIndex();
 				await this.cleanupStreamStatus();
-			}
-		}
-
-		if (tempFile) {
-			try {
-				fs.unlinkSync(tempFile);
-			} catch (cleanupError) {
-				logger.error(`Failed to delete temp file ${tempFile}:`, cleanupError);
 			}
 		}
 	}
@@ -421,10 +416,8 @@ export class StreamingService {
 			}
 		}
 
-		let tempFile: string | null = null;
 		try {
-			const { inputForFfmpeg, tempFilePath } = await this.prepareVideoSource(message, videoSource, title, headers);
-			tempFile = tempFilePath;
+			const { inputForFfmpeg } = await this.prepareVideoSource(message, videoSource, title, headers);
 
 			// Skipped while being prepared
 			if (session !== this.playbackSession) return;
@@ -443,7 +436,7 @@ export class StreamingService {
 				if (info) {
 					const controller = new AbortController();
 					this.controller = controller;
-					const key = tempFile ? videoSource : path.resolve(inputForFfmpeg);
+					const key = path.resolve(inputForFfmpeg);
 					const player = new FilePlayback(info, new Bookmark(channelId, key));
 					this.filePlayer = player;
 					onStarted?.();
@@ -464,7 +457,7 @@ export class StreamingService {
 			this.markVideoAsFailed(videoSource);
 		} finally {
 			if (session === this.playbackSession) this.filePlayer = undefined;
-			await this.finalizeStream(message, tempFile, session);
+			await this.finalizeStream(message, session);
 		}
 	}
 
