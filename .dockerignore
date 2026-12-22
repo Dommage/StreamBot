@@ -1,0 +1,13 @@
+.git
+node_modules
+dist
+.env
+.env.*
+cookies*.txt
+cookie-data
+playback-data
+videos
+tmp
+diagnostics
+docker-compose.yml.before-*
+docker-compose.yml.old

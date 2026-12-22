@@ -140,24 +140,47 @@ StreamBot provides ready-to-use Docker configurations for easy deployment.
 
 ### 📦 Standard Deployment
 
-1. **Create project directory:**
+1. **Clone this branch, including its source changes and Compose override:**
 ```bash
-mkdir streambot && cd streambot
+git clone --branch codex/persistent-video-library https://github.com/Dommage/StreamBot.git
+cd StreamBot
 ```
 
-2. **Download Docker Compose configuration:**
+2. **Create your private configuration:**
 ```bash
-wget https://raw.githubusercontent.com/ysdragon/StreamBot/main/docker-compose.yml
+cp .env.example .env
+chmod 600 .env
 ```
 
 3. **Configure environment:**
-   - Edit `docker-compose.yml` to set your environment variables
-   - Ensure video storage directories are properly mounted
+   - Edit `.env` to set `TOKEN`, Discord server/channel IDs, and `ADMIN_IDS`.
+   - Enable `SERVER_ENABLED=true` and configure the web credentials if desired.
+   - The web port follows `SERVER_PORT` from `.env`.
 
-4. **Launch StreamBot:**
+4. **Validate configuration, pull the image, and launch StreamBot:**
 ```bash
-docker compose up -d
+./install-streambot.sh
 ```
+
+The installer validates Discord ID formats and checks whether the web interface
+starts. Authentication and playback still depend on valid Discord and content
+provider sessions. Secrets, cookies, local videos, and configuration backups are
+excluded from Git and Docker build contexts.
+
+The Compose override mounts this branch's `src` directory and preserves uploaded
+cookies and playback bookmarks in named volumes. Cookies uploaded through the
+web panel take precedence over the optional `cookies.txt` file and apply to new
+downloads without a restart. For the optional file, set
+`YTDLP_COOKIES_PATH=/home/bots/StreamBot/cookies.txt` in `.env`. The installer
+creates an empty file when needed; upload an actual export through the panel or
+update its contents locally. `yt-dlp.conf` enables the image's Node.js runtime.
+
+Discord connection diagnostics are integrated into `src/index.ts`. Closures,
+reconnects and invalid sessions appear in `docker compose logs -f streambot`
+with the `discord:` prefix; secret values and raw packets are omitted. If
+upgrading from the earlier diagnostic setup, remove the bind mount from
+`diagnostics/index.ts` to `src/index.ts`: the current source entry point now
+includes both diagnostics and the latest library features.
 
 ### ☁️ Cloudflare WARP Deployment
 

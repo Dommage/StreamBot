@@ -6,6 +6,10 @@ bun.lockb
 videos/
 tmp/
 *.sock
-cookies.txt
+cookies*.txt
 /playback-data/
 /cookie-data/
+docker-compose.yml.before-*
+docker-compose.yml.old
+.env.*
+!.env.example

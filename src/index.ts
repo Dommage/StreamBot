@@ -3,6 +3,7 @@ import config from "./config.js";
 import fs from 'fs';
 import path from 'path';
 import logger from './utils/logger.js';
+import { installDiscordDiagnostics } from './utils/discord-diagnostics.mjs';
 import { libraryFiles } from './utils/video-library.js';
 import { downloadExecutable, checkForUpdatesAndUpdate } from './utils/yt-dlp.js';
 
@@ -29,6 +30,7 @@ import { QueueService } from './services/queue.js';
 
 // Create a new instance of Client
 const client = new Client();
+installDiscordDiagnostics(client);
 
 // Stream status object
 const queueService = new QueueService();
