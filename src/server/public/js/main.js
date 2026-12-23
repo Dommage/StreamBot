@@ -476,7 +476,7 @@ async function startLocalUpload() {
 	const id = Array.from(random, byte => byte.toString(16).padStart(2, '0')).join('');
 	const controller = new AbortController();
 	localUpload = controller;
-	const chunkSize = 4 * 1024 * 1024;
+	const chunkSize = 32 * 1024 * 1024;
 	let complete = false;
 	try {
 		for (let offset = 0; offset < file.size;) {

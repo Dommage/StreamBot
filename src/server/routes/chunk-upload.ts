@@ -5,7 +5,7 @@ import config from '../../config.js';
 import logger from '../../utils/logger.js';
 
 const router = Router();
-const readChunk = express.raw({ type: 'application/octet-stream', limit: '4mb', inflate: false });
+const readChunk = express.raw({ type: 'application/octet-stream', limit: '32mb', inflate: false });
 const idleLimit = 30 * 60_000;
 type Upload = { directory: string; name: string; size: number; offset: number; busy: boolean; cancelled: boolean; expires: number };
 const uploads = new Map<string, Upload>();
