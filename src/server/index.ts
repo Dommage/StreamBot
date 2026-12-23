@@ -17,6 +17,7 @@ import uploadRoutes from "./routes/upload.js";
 import chunkUploadRoutes from "./routes/chunk-upload.js";
 import cookieRoutes from "./routes/cookies.js";
 import previewRoutes from "./routes/preview.js";
+import renameRoutes from "./routes/rename.js";
 
 const app = express();
 
@@ -57,6 +58,7 @@ app.use('/', uploadRoutes);
 app.use('/', chunkUploadRoutes);
 app.use('/', cookieRoutes);
 app.use('/', previewRoutes);
+app.use('/', renameRoutes);
 
 // Create necessary directories
 if (!fs.existsSync(config.videosDir)) {

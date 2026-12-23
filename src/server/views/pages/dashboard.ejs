@@ -57,15 +57,19 @@
 												<i class="fas fa-eye" aria-hidden="true"></i>
 											</a>
 											<button class="btn btn-sm btn-outline-secondary me-1 btn-icon"
-													onclick="copyFileName('<%= file.name %>')"
+													data-copy-file="<%= file.name %>"
 													aria-label="Copy <%= file.name %> to clipboard"
 													title="Copy <%= file.name %> to clipboard">
 												<i class="fas fa-clipboard" aria-hidden="true"></i>
 											</button>
+											<button type="button" class="btn btn-sm btn-outline-secondary me-1 btn-icon"
+												data-rename-file="<%= file.name %>" aria-label="Rename <%= file.name %>" title="Rename <%= file.name %>">
+												<i class="fas fa-pen" aria-hidden="true"></i>
+											</button>
 											<button class="btn btn-sm btn-outline-danger btn-icon"
 													aria-label="Delete <%= file.name %>"
 													title="Delete <%= file.name %>"
-													onclick="showDeleteModal('<%= file.name %>', '/delete/<%= encodeURIComponent(file.name) %>')">
+													data-delete-file="<%= file.name %>">
 												<i class="fas fa-trash" aria-hidden="true"></i>
 											</button>
 										</td>
@@ -153,6 +157,27 @@
 					</div>
 				</div>
 			</div>
+		</div>
+	</div>
+
+	<div class="modal fade" id="renameModal" tabindex="-1" aria-labelledby="renameModalLabel" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered">
+			<form class="modal-content" id="renameForm">
+				<div class="modal-header">
+					<h5 class="modal-title" id="renameModalLabel">Rename video</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body">
+					<label for="renameName" class="form-label">Video name</label>
+					<input type="text" class="form-control" id="renameName" required aria-describedby="renameHelp renameStatus">
+					<p id="renameHelp" class="form-text">The file extension and download identifier are kept automatically.</p>
+					<div id="renameStatus" role="alert" class="text-danger"></div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-primary" id="renameSubmit">Save</button>
+				</div>
+			</form>
 		</div>
 	</div>
 

@@ -439,6 +439,66 @@ function showDeleteModal(fileName, deleteUrl) {
 	modal.show();
 }
 
+const renameModalElement = document.getElementById('renameModal');
+document.querySelectorAll('[data-copy-file]').forEach(button => {
+	button.addEventListener('click', () => copyFileName(button.dataset.copyFile));
+});
+document.querySelectorAll('[data-delete-file]').forEach(button => {
+	button.addEventListener('click', () => showDeleteModal(button.dataset.deleteFile, '/delete/' + encodeURIComponent(button.dataset.deleteFile)));
+});
+const renameForm = document.getElementById('renameForm');
+let renameFilename = '';
+let renamePending = false;
+
+document.querySelectorAll('[data-rename-file]').forEach(button => {
+	button.addEventListener('click', () => {
+		renameFilename = button.dataset.renameFile;
+		const extensionIndex = renameFilename.lastIndexOf('.');
+		const stem = extensionIndex > 0 ? renameFilename.slice(0, extensionIndex) : renameFilename;
+		document.getElementById('renameName').value = stem.replace(/ \[[a-f0-9]{20}\]$/, '');
+		document.getElementById('renameStatus').textContent = '';
+		bootstrap.Modal.getOrCreateInstance(renameModalElement).show();
+	});
+});
+
+renameModalElement?.addEventListener('shown.bs.modal', () => {
+	const input = document.getElementById('renameName');
+	input.focus();
+	input.select();
+});
+renameModalElement?.addEventListener('hide.bs.modal', event => {
+	if (renamePending) event.preventDefault();
+});
+
+renameForm?.addEventListener('submit', async event => {
+	event.preventDefault();
+	if (renamePending) return;
+	const status = document.getElementById('renameStatus');
+	const button = document.getElementById('renameSubmit');
+	const input = document.getElementById('renameName');
+	renamePending = true;
+	button.disabled = true;
+	input.disabled = true;
+	status.textContent = '';
+	try {
+		const response = await fetch('/api/rename', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', 'X-StreamBot-Action': 'rename' },
+			body: JSON.stringify({ filename: renameFilename, name: input.value.trim() })
+		});
+		if (response.redirected) throw new Error('Your session has expired. Sign in again.');
+		const result = await response.json();
+		if (!response.ok) throw new Error(result.message || 'Could not rename the video.');
+		window.location.reload();
+	} catch (error) {
+		status.textContent = error instanceof TypeError ? 'Connection interrupted. Refresh the page to check the video name.' : error.message;
+	} finally {
+		renamePending = false;
+		button.disabled = false;
+		input.disabled = false;
+	}
+});
+
 
 function handleDeleteSuccess() {
 	const modal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
