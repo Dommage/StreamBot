@@ -19,7 +19,7 @@ test('the panel saves complete uploads and cleans up cancelled transfers', async
     });
     const url = `http://127.0.0.1:${port}`;
     const videos = path.join(directory, 'videos');
-    const first = Buffer.alloc(4 * 1024 * 1024, 1);
+    const first = Buffer.alloc(32 * 1024 * 1024, 1);
     const last = Buffer.from([2, 3, 4]);
     const size = first.length + last.length;
     const file = 'Vidéo #1.mp4';
