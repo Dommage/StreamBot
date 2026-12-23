@@ -487,6 +487,12 @@ renameForm?.addEventListener('submit', async event => {
 			body: JSON.stringify({ filename: renameFilename, name: input.value.trim() })
 		});
 		if (response.redirected) throw new Error('Your session has expired. Sign in again.');
+		if (!response.headers.get('content-type')?.includes('application/json')) {
+			if (response.status === 404) {
+				throw new Error('Renaming is unavailable on the running server. Restart StreamBot to load the updated web panel, then refresh this page.');
+			}
+			throw new Error(`The server returned an unexpected response (HTTP ${response.status}). Refresh the page and try again.`);
+		}
 		const result = await response.json();
 		if (!response.ok) throw new Error(result.message || 'Could not rename the video.');
 		window.location.reload();
