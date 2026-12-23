@@ -453,87 +453,83 @@ function handleDeleteSuccess() {
 }
 
 
-let localUploadXHR = null;
+let localUpload = null;
 let remoteUploadXHR = null;
 
 
-function startLocalUpload() {
-	const fileInput = document.getElementById('localFileInput');
-	const progressContainer = document.getElementById('localProgressContainer');
-	const progressBar = document.getElementById('localProgressBar');
-	const progressText = document.getElementById('localProgressText');
-	const progressStatus = document.getElementById('localProgressStatus');
-	const uploadBtn = document.getElementById('localUploadBtn');
-	const cancelBtn = document.getElementById('localCancelBtn');
-
-	if (!fileInput.files[0]) {
-		showWarningToast('Please select a file first', 'No File Selected');
+async function startLocalUpload() {
+	const file = document.getElementById('localFileInput').files[0];
+	if (localUpload) return;
+	if (!file || !file.size) {
+		showWarningToast('Please select a non-empty video file.', 'No File Selected');
 		return;
 	}
 
-	const file = fileInput.files[0];
-	const formData = new FormData();
-	formData.append('file', file);
+	const progressBar = document.getElementById('localProgressBar');
+	const progressText = document.getElementById('localProgressText');
+	const progressStatus = document.getElementById('localProgressStatus');
+	document.getElementById('localProgressContainer').classList.remove('d-none');
+	document.getElementById('localUploadBtn').classList.add('d-none');
+	document.getElementById('localCancelBtn').classList.remove('d-none');
 
-	
-	progressContainer.classList.remove('d-none');
-	uploadBtn.classList.add('d-none');
-	cancelBtn.classList.remove('d-none');
-
-	
-	localUploadXHR = new XMLHttpRequest();
-
-	localUploadXHR.upload.addEventListener('progress', function (e) {
-		if (e.lengthComputable) {
-			const percentComplete = Math.round((e.loaded / e.total) * 100);
-			progressBar.style.width = percentComplete + '%';
-			progressText.textContent = percentComplete + '%';
-			progressStatus.textContent = `Uploading... ${formatFileSize(e.loaded)} / ${formatFileSize(e.total)}`;
-		}
-	});
-
-	localUploadXHR.addEventListener('load', function () {
-		try {
-			if (localUploadXHR.status === 200) {
-				const response = JSON.parse(localUploadXHR.responseText);
-				progressBar.classList.remove('progress-bar-animated', 'progress-bar-striped');
-				progressBar.classList.add('bg-success');
-				progressText.textContent = '100%';
-				progressStatus.textContent = 'Upload completed successfully!';
-
-				showSuccessToast('File uploaded successfully!', 'Upload Complete');
-				setTimeout(() => {
-					window.location.reload();
-				}, 2000);
-			} else {
-				showErrorToast('Upload failed. Please try again.', 'Upload Error');
-				resetLocalUpload();
+	const random = crypto.getRandomValues(new Uint8Array(16));
+	const id = Array.from(random, byte => byte.toString(16).padStart(2, '0')).join('');
+	const controller = new AbortController();
+	localUpload = controller;
+	const chunkSize = 4 * 1024 * 1024;
+	let complete = false;
+	try {
+		for (let offset = 0; offset < file.size;) {
+			const end = Math.min(offset + chunkSize, file.size);
+			progressStatus.textContent = `Uploading... ${formatFileSize(offset)} / ${formatFileSize(file.size)}`;
+			const response = await fetch('/api/upload/chunk', {
+				method: 'POST',
+				signal: controller.signal,
+				headers: {
+					'Content-Type': 'application/octet-stream',
+					'X-StreamBot-Upload-ID': id,
+					'X-StreamBot-Upload-Name': encodeURIComponent(file.name),
+					'X-StreamBot-Upload-Size': String(file.size),
+					'X-StreamBot-Upload-Offset': String(offset)
+				},
+				body: file.slice(offset, end)
+			});
+			if (response.redirected) throw new Error('Your session has expired. Sign in again.');
+			const result = await response.json().catch(() => null);
+			if (!response.ok) throw new Error(result?.message || `The server rejected an upload block (HTTP ${response.status}).`);
+			if (result?.offset !== end || result.complete !== (end === file.size)) {
+				throw new Error('The server did not confirm the upload block.');
 			}
-		} catch (error) {
-			console.error('Error processing upload response:', error);
-			showErrorToast('Upload failed due to processing error.', 'Upload Error');
+			offset = end;
+			const percent = Math.floor(offset / file.size * 100) + '%';
+			progressBar.style.width = percent;
+			progressText.textContent = percent;
+		}
+		complete = true;
+		progressBar.classList.remove('progress-bar-animated', 'progress-bar-striped');
+		progressBar.classList.add('bg-success');
+		progressStatus.textContent = 'Upload completed successfully!';
+		document.getElementById('localCancelBtn').classList.add('d-none');
+		showSuccessToast('File uploaded successfully!', 'Upload Complete');
+		setTimeout(() => window.location.reload(), 2000);
+	} catch (error) {
+		if (!controller.signal.aborted) {
+			showErrorToast(error instanceof TypeError ? 'Connection interrupted during upload.' : error.message, 'Upload Error');
+		}
+	} finally {
+		if (!complete) {
+			void fetch('/api/upload/chunk', {
+				method: 'DELETE',
+				headers: { 'X-StreamBot-Upload-ID': id }
+			}).catch(() => {});
 			resetLocalUpload();
 		}
-	});
-
-	localUploadXHR.addEventListener('error', function () {
-		showErrorToast('Upload failed. Please check your connection.', 'Connection Error');
-		resetLocalUpload();
-	});
-
-	localUploadXHR.open('POST', '/api/upload');
-	localUploadXHR.send(formData);
+	}
 }
 
 function cancelLocalUpload() {
-	if (localUploadXHR) {
-		localUploadXHR.abort();
-		// Clean up event listeners to prevent memory leaks
-		localUploadXHR.onload = null;
-		localUploadXHR.onerror = null;
-		localUploadXHR.upload.onprogress = null;
-	}
-	resetLocalUpload();
+	if (!localUpload) return;
+	localUpload.abort();
 	showInfoToast('Upload cancelled', 'Upload Cancelled');
 }
 
@@ -554,7 +550,7 @@ function resetLocalUpload() {
 	uploadBtn.classList.remove('d-none');
 	cancelBtn.classList.add('d-none');
 
-	localUploadXHR = null;
+	localUpload = null;
 }
 
 
