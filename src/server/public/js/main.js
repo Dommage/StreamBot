@@ -211,57 +211,55 @@ function showInfoToast(message, title = 'Info', duration = null) {
 	return toastManager.info(message, title, duration);
 }
 
-function copyFileName(name) {
-	// Try modern clipboard API first
+async function copyFileName(name) {
 	if (navigator.clipboard && window.isSecureContext) {
-		navigator.clipboard.writeText(name).then(() => {
-			showSuccessToast(name + " copied to clipboard!", "Copied!");
-		}).catch(async err => {
-			console.error('Failed to copy text: ', err);
-			await fallbackCopyTextToClipboard(name);
-		});
-	} else {
-		fallbackCopyTextToClipboard(name);
+		try {
+			await navigator.clipboard.writeText(name);
+			showSuccessToast('File name copied to clipboard!', 'Copied!');
+			return;
+		} catch {
+			// Clipboard permissions can be denied even on HTTPS.
+		}
 	}
+	fallbackCopyTextToClipboard(name);
 }
 
-async function fallbackCopyTextToClipboard(text) {
-	const textArea = document.createElement("textarea");
-	textArea.value = text;
-
-	// Avoid scrolling to bottom
-	textArea.style.top = "0";
-	textArea.style.left = "0";
-	textArea.style.position = "fixed";
-	textArea.style.opacity = "0";
-
-	document.body.appendChild(textArea);
-	textArea.focus();
-	textArea.select();
-
-	try {
-		// Use modern clipboard API if available, even in fallback
-		if (navigator.clipboard && window.isSecureContext) {
-			await navigator.clipboard.writeText(text);
-			showSuccessToast(text + " copied to clipboard!", "Copied!");
-		} else {
-			// Final fallback: select and inform user to copy manually
-			const selection = window.getSelection();
-			const range = document.createRange();
-			range.selectNodeContents(textArea);
-			selection.removeAllRanges();
-			selection.addRange(range);
-			textArea.setSelectionRange(0, text.length);
-
-			// Show info message that user needs to manually copy
-			showInfoToast("Text selected - please copy manually (Ctrl+C or Cmd+C)", "Manual Copy");
-		}
-	} catch (err) {
-		console.error('Fallback: Could not copy text: ', err);
-		showErrorToast("Failed to copy to clipboard", "Copy Error");
+function fallbackCopyTextToClipboard(text) {
+	const previousFocus = document.activeElement;
+	const selection = window.getSelection();
+	const ranges = [];
+	if (selection) {
+		for (let i = 0; i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i).cloneRange());
 	}
-
-	document.body.removeChild(textArea);
+	const textArea = document.createElement('textarea');
+	textArea.value = text;
+	textArea.readOnly = true;
+	textArea.style.position = 'fixed';
+	textArea.style.top = '0';
+	textArea.style.left = '0';
+	textArea.style.opacity = '0';
+	document.body.appendChild(textArea);
+	let copied = false;
+	try {
+		textArea.focus({ preventScroll: true });
+		textArea.select();
+		textArea.setSelectionRange(0, text.length);
+		copied = document.execCommand('copy');
+	} catch {
+		// Some browsers also block the legacy clipboard command.
+	} finally {
+		textArea.remove();
+		previousFocus?.focus({ preventScroll: true });
+		if (selection) {
+			selection.removeAllRanges();
+			for (const range of ranges) selection.addRange(range);
+		}
+	}
+	if (copied) {
+		showSuccessToast('File name copied to clipboard!', 'Copied!');
+	} else {
+		window.prompt('Automatic copying is blocked by your browser. Copy this file name with Ctrl+C or Cmd+C:', text);
+	}
 }
 
 
