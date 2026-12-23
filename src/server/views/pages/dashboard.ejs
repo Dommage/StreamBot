@@ -57,9 +57,9 @@
 												<i class="fas fa-eye" aria-hidden="true"></i>
 											</a>
 											<button class="btn btn-sm btn-outline-secondary me-1 btn-icon"
-													data-copy-file="<%= file.name %>"
-													aria-label="Copy <%= file.name %> to clipboard"
-													title="Copy <%= file.name %> to clipboard">
+													data-copy-file="<%= file.path || './videos/' + file.name %>"
+													aria-label="Copy path for <%= file.name %> to clipboard"
+													title="Copy path for <%= file.name %> to clipboard">
 												<i class="fas fa-clipboard" aria-hidden="true"></i>
 											</button>
 											<button type="button" class="btn btn-sm btn-outline-secondary me-1 btn-icon"

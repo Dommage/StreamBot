@@ -215,7 +215,7 @@ async function copyFileName(name) {
 	if (navigator.clipboard && window.isSecureContext) {
 		try {
 			await navigator.clipboard.writeText(name);
-			showSuccessToast('File name copied to clipboard!', 'Copied!');
+			showSuccessToast('File path copied to clipboard!', 'Copied!');
 			return;
 		} catch {
 			// Clipboard permissions can be denied even on HTTPS.
@@ -256,9 +256,9 @@ function fallbackCopyTextToClipboard(text) {
 		}
 	}
 	if (copied) {
-		showSuccessToast('File name copied to clipboard!', 'Copied!');
+		showSuccessToast('File path copied to clipboard!', 'Copied!');
 	} else {
-		window.prompt('Automatic copying is blocked by your browser. Copy this file name with Ctrl+C or Cmd+C:', text);
+		window.prompt('Automatic copying is blocked by your browser. Copy this file path with Ctrl+C or Cmd+C:', text);
 	}
 }
 

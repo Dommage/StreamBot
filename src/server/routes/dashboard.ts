@@ -19,7 +19,11 @@ router.get("/", (req, res) => {
 		const fileList = files.flatMap((file) => {
 			if (file.startsWith('.')) return [];
 			const stats = fs.statSync(path.join(config.videosDir, file));
-			return stats.isFile() ? [{ name: file, size: prettySize(stats.size) }] : [];
+			return stats.isFile() ? [{
+				name: file,
+				path: config.videosDir.replace(/\/+$/, '') + '/' + file,
+				size: prettySize(stats.size)
+			}] : [];
 		});
 
 		res.render('pages/dashboard', {

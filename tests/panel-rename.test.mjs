@@ -10,6 +10,7 @@ import session from 'express-session';
 import ejs from 'ejs';
 import config from '../dist/config.js';
 import renameRoutes from '../dist/server/routes/rename.js';
+import dashboardRoutes from '../dist/server/routes/dashboard.js';
 import { requireAuth } from '../dist/server/middleware/auth.js';
 import { createHash } from 'node:crypto';
 
@@ -26,6 +27,9 @@ test('the authenticated panel renames videos without overwriting files or losing
     });
     app.use(requireAuth);
     app.use(renameRoutes);
+    app.set('view engine', 'ejs');
+    app.set('views', path.resolve('src/server/views'));
+    app.use(dashboardRoutes);
     const server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const url = `http://127.0.0.1:${server.address().port}`;
@@ -46,6 +50,8 @@ test('the authenticated panel renames videos without overwriting files or losing
         assert.equal((await result.json()).filename, name + '.mp4');
         assert.equal(fs.readFileSync(path.join(directory, name + '.mp4'), 'utf8'), 'video contents');
         assert.equal(fs.existsSync(path.join(directory, 'original.mp4')), false);
+        const page = await fetch(url, { headers: { Cookie: cookie } }).then(response => response.text());
+        assert.ok(page.includes(`data-copy-file="${ejs.escapeXML(path.join(directory, name + '.mp4'))}"`));
         assert.equal((await rename(name + '.mp4', name, cookie)).status, 200);
         fs.writeFileSync(path.join(directory, 'taken.mp4'), 'other contents');
         assert.equal((await rename(name + '.mp4', 'taken', cookie)).status, 409);
@@ -67,10 +73,11 @@ test('the authenticated panel renames videos without overwriting files or losing
         assert.equal((await rename(downloaded, 'Nouveau titre', cookie)).status, 200);
         assert.equal(fs.readFileSync(path.join(directory, `Nouveau titre [${id}].mkv`), 'utf8'), 'downloaded');
         const html = await ejs.renderFile('src/server/views/pages/dashboard.ejs', {
-            files: [{ name: name + '.mp4', size: '14 B' }]
+            files: [{ name: name + '.mp4', path: './videos/' + name + '.mp4', size: '14 B' }]
         });
         assert.ok(html.includes('id="renameForm"'));
         assert.ok(html.includes('data-rename-file="L&#39;été #1 &amp; suite.mp4"'));
+        assert.ok(html.includes('data-copy-file="./videos/L&#39;été #1 &amp; suite.mp4"'));
         assert.ok(!html.includes('onclick="copyFileName('));
     } finally {
         server.closeAllConnections();

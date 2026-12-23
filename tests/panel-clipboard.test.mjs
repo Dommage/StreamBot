@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source = fs.readFileSync('src/server/public/js/main.js', 'utf8');
 const script = source.slice(source.indexOf('async function copyFileName('), source.indexOf('function initLazyLoading()'));
-const filename = "L'été & <film> #1.mp4";
+const filename = "./videos/L'été & <film> #1.mp4";
 
 function setup({ secure = false, clipboard, legacy = true } = {}) {
     const state = { successes: 0, copies: 0, removed: false, focused: false, restored: false };
