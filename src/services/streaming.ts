@@ -24,6 +24,13 @@ export class StreamingService {
 	// replaced, so it must leave the queue and the stream status to the newer one
 	private playbackSession: number = 0;
 	private filePlayer?: FilePlayback;
+	private downloadController?: AbortController;
+
+	public cancelDownload(): boolean {
+		if (!this.downloadController || this.downloadController.signal.aborted) return false;
+		this.downloadController.abort();
+		return true;
+	}
 
 	public controlPlayback(action: string, args: string[]): string {
 		return this.filePlayer?.control(action, args) ?? 'These controls require a video file with a known duration.';
@@ -336,14 +343,18 @@ export class StreamingService {
 	}
 
 	private async handleDownload(message: Message, videoSource: string, title?: string, headers?: Record<string, string>): Promise<string | null> {
-		const downloadMessage = await message.reply(`📥 Downloading \`${title || 'video'}\` to the library...`).catch(e => {
-			logger.warn("Failed to send 'Downloading...' message:", e);
-			return null;
-		});
-
+		const controller = new AbortController();
+		this.downloadController = controller;
+		let downloadMessage: Message | null = null;
 		try {
+			downloadMessage = await message.reply(`📥 Downloading \`${title || 'video'}\` to the library... Use \`${config.prefix}cancel\` to cancel.`).catch(e => {
+				logger.warn("Failed to send 'Downloading...' message:", e);
+				return null;
+			});
+			controller.signal.throwIfAborted();
 			logger.info(`Downloading ${title || videoSource}...`);
-			const savedFile = await this.mediaService.downloadYouTubeVideo(videoSource, title, headers);
+			const savedFile = await this.mediaService.downloadYouTubeVideo(videoSource, title, headers, controller.signal);
+			controller.signal.throwIfAborted();
 
 			if (savedFile) {
 				logger.info(`Finished downloading ${title || videoSource}`);
@@ -354,6 +365,10 @@ export class StreamingService {
 			}
 			throw new Error('Download failed, no saved file returned.');
 		} catch (error) {
+			if (controller.signal.aborted) {
+				if (downloadMessage) await downloadMessage.edit(`⏹️ Download cancelled: \`${title || 'video'}\`.`).catch(e => logger.warn('Failed to update cancelled download message:', e));
+				throw controller.signal.reason;
+			}
 			logger.error(`Failed to download video: ${videoSource}`, error);
 			const errorMessage = `❌ Failed to download \`${title || 'video'}\`.`;
 			if (downloadMessage) {
@@ -362,6 +377,8 @@ export class StreamingService {
 				await DiscordUtils.sendError(message, `Failed to download video: ${error instanceof Error ? error.message : String(error)}`);
 			}
 			return null;
+		} finally {
+			if (this.downloadController === controller) this.downloadController = undefined;
 		}
 	}
 
@@ -452,6 +469,11 @@ export class StreamingService {
 			await this.executeStreamWorkflow(inputForFfmpeg, streamOpts, message, title || videoSource, videoSource, onStarted);
 		} catch (error) {
 			if (session !== this.playbackSession) return;
+			if (error instanceof Error && error.name === 'AbortError') {
+				const cancelledItem = this.queueService.getCurrent();
+				if (cancelledItem) this.queueService.removeFromQueue(cancelledItem.id);
+				return;
+			}
 			this.controller?.abort();
 			await ErrorUtils.handleError(error, `playing video: ${title || videoSource}`, message);
 			this.markVideoAsFailed(videoSource);
@@ -492,6 +514,7 @@ export class StreamingService {
 
 	public async stopAndClearQueue(): Promise<void> {
 		this.playbackSession++;
+		this.downloadController?.abort();
 		this.filePlayer = undefined;
 		// Clear the queue
 		this.queueService.clearQueue();

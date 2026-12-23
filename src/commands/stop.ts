@@ -9,7 +9,7 @@ export default class StopCommand extends BaseCommand {
 	aliases = ["leave", "s"];
 
 	async execute(context: CommandContext): Promise<void> {
-		if (!context.streamStatus.joined) {
+		if (!context.streamStatus.joined && !context.streamingService.getQueueService().getQueueStatus().isPlaying) {
 			await this.sendError(context.message, '**Already Stopped!**');
 			return;
 		}

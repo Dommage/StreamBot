@@ -189,6 +189,8 @@ docker compose -f docker-compose-warp.yml up -d
 | `ytsearch <query>` | Search for videos on YouTube | |
 | `stop` | Stop current video playback and clear queue | `leave`, `s` |
 | `skip` | Skip the currently playing video | `next` |
+| `cancel` | Cancel the current download, delete partial files and keep the remaining queue | |
+| `queue play` | Start or resume playing the queued videos | |
 | `queue` | Display the current video queue | |
 | `list` | Show available local videos | |
 

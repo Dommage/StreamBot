@@ -85,7 +85,7 @@ export class MediaService {
 		}
 	}
 
-	public async downloadYouTubeVideo(url: string, title?: string, headers?: Record<string, string>): Promise<string | null> {
+	public async downloadYouTubeVideo(url: string, title?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<string | null> {
 		try {
 			const ytDlpDownloadOptions = {
 				format: `bestvideo[height<=${config.height || 720}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=${config.height || 720}]+bestaudio/best[height<=${config.height || 720}]/best`,
@@ -93,8 +93,9 @@ export class MediaService {
 				addHeader: headers ? Object.entries(headers).map(([key, value]) => `${key}:${value}`) : undefined,
 			};
 
-			return await downloadToLibrary(url, title || 'Video', ytDlpDownloadOptions);
+			return await downloadToLibrary(url, title || 'Video', ytDlpDownloadOptions, signal);
 		} catch (error) {
+			if (signal?.aborted) throw error;
 			logger.error("Failed to save video to library:", error);
 			return null;
 		}

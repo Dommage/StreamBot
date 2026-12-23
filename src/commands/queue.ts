@@ -4,9 +4,13 @@ import { CommandContext } from "../types/index.js";
 export default class QueueCommand extends BaseCommand {
 	name = "queue";
 	description = "Display the current video queue";
-	usage = "queue";
+	usage = "queue [play]";
 
 	async execute(context: CommandContext): Promise<void> {
+		if (context.args[0]?.toLowerCase() === 'play') {
+			await context.streamingService.playFromQueue(context.message);
+			return;
+		}
 		const queueItems = context.streamingService.getQueueService().getQueue();
 		const currentItem = context.streamingService.getQueueService().getCurrent();
 		const queueStatus = context.streamingService.getQueueService().getQueueStatus();
