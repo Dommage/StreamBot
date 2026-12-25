@@ -944,6 +944,42 @@ class FaviconManager {
 
 const faviconManager = new FaviconManager();
 
+document.getElementById('youtubeDownloadForm')?.addEventListener('submit', async function (event) {
+	event.preventDefault();
+	const button = this.querySelector('button[type="submit"]');
+	if (button.disabled) return;
+	const input = document.getElementById('youtubeDownloadUrl');
+	const status = document.getElementById('youtubeDownloadStatus');
+	const libraryLink = document.getElementById('youtubeDownloadLibrary');
+	button.disabled = true;
+	input.disabled = true;
+	libraryLink.hidden = true;
+	status.textContent = 'Downloading to the library…';
+	try {
+		const response = await fetch('/api/youtube/download', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', 'X-StreamBot-Action': 'youtube-download' },
+			body: JSON.stringify({ url: input.value })
+		});
+		if (response.redirected) {
+			status.textContent = 'Your session has expired. Sign in again.';
+			return;
+		}
+		const result = await response.json();
+		if (!response.ok) {
+			status.textContent = result.message;
+			return;
+		}
+		status.textContent = `Saved to the library: ${result.filename}`;
+		libraryLink.hidden = false;
+		this.reset();
+	} catch {
+		status.textContent = 'Could not confirm the download. Check the file list or try again.';
+	} finally {
+		input.disabled = false;
+		button.disabled = false;
+	}
+});
 
 document.getElementById('cookiesForm')?.addEventListener('submit', async function (event) {
 	event.preventDefault();

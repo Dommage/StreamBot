@@ -3,6 +3,29 @@ import logger from './logger.js';
 import yts from 'play-dl';
 import { YouTubeVideo, YTResponse } from '../types/index.js';
 
+export function youtubeVideoUrl(input: unknown): string | null {
+	if (typeof input !== 'string') return null;
+	const value = input.trim().replace(/^<(.+)>$/, '$1');
+	let url: URL;
+	try {
+		url = new URL(value);
+	} catch {
+		return null;
+	}
+	if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.port) return null;
+
+	let id: string | null;
+	if (url.hostname === 'youtu.be') {
+		id = url.pathname.match(/^\/([^/]+)\/?$/)?.[1] ?? null;
+	} else if (['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(url.hostname)) {
+		id = url.pathname === '/watch' ? url.searchParams.get('v') :
+			url.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/]+)\/?$/)?.[1] ?? null;
+	} else {
+		return null;
+	}
+	return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? url.href : null;
+}
+
 export class Youtube {
 	async getVideoInfo(url: string): Promise<YouTubeVideo | null> {
 		try {

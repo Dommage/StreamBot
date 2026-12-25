@@ -187,6 +187,7 @@ docker compose -f docker-compose-warp.yml up -d
 |---------|-------------|---------|
 | `play <video_name\|url\|search_query> [--referer URL] [--origin URL] [--user-agent UA] [--header "Name: Value"]` | Play local video, URL, or search YouTube videos. Header flags apply to URLs only ([details](#-custom-http-headers)) | |
 | `ytsearch <query>` | Search for videos on YouTube | |
+| `download <youtube_url>` | Save one YouTube video to the library without playing it | |
 | `stop` | Stop current video playback and clear queue | `leave`, `s` |
 | `skip` | Skip the currently playing video | `next` |
 | `cancel` | Cancel the current download, delete partial files and keep the remaining queue | |
@@ -350,6 +351,7 @@ When enabled (`SERVER_ENABLED="true"`), StreamBot provides a web-based managemen
 - 📋 **Video Library Management**: Browse your video collection with file sizes and detailed information
 - 📤 **Local File Upload**: Upload videos directly with progress tracking
 - 🌐 **Remote URL Download**: Download videos from URLs directly to your library
+- **YouTube Download**: Paste a video link in **Upload → YouTube Download** to save it to the library without starting playback
 - 🖼️ **Video Previews**: Generate and view thumbnail screenshots from different parts of each video
 - 🗑️ **File Management**: Delete videos from your library
 - 📊 **Video Metadata**: View detailed information (duration, resolution, codec, etc.)

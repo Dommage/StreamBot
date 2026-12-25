@@ -156,6 +156,22 @@
 						</div>
 					</div>
 				</div>
+				<div class="col-md-6 mb-3">
+					<div class="card">
+						<div class="card-header">
+							<h5 class="card-title mb-0">YouTube Download</h5>
+						</div>
+						<form class="card-body" id="youtubeDownloadForm">
+							<div class="mb-3">
+								<label for="youtubeDownloadUrl" class="form-label">YouTube video URL</label>
+								<input type="url" class="form-control" id="youtubeDownloadUrl" name="url" required>
+							</div>
+							<button type="submit" class="btn btn-primary">Download</button>
+							<div id="youtubeDownloadStatus" class="mt-2" role="status"></div>
+							<a href="/" id="youtubeDownloadLibrary" hidden>Open file list</a>
+						</form>
+					</div>
+				</div>
 			</div>
 		</div>
 	</div>

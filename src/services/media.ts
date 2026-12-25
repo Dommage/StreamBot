@@ -2,12 +2,15 @@ import { getStream, getVod } from 'twitch-m3u8';
 import { TwitchStream, MediaSource } from '../types/index.js';
 import config from "../config.js";
 import logger from '../utils/logger.js';
-import { Youtube } from '../utils/youtube.js';
-import ytdl from '../utils/yt-dlp.js';
+import { Youtube, youtubeVideoUrl } from '../utils/youtube.js';
+import ytdl, { downloadExecutable } from '../utils/yt-dlp.js';
 import { downloadToLibrary, savedVideo } from '../utils/video-library.js';
 import { GeneralUtils } from '../utils/shared.js';
 import { YTResponse } from '../types/index.js';
 import path from 'path';
+
+type YouTubeDownloadResult = { filename: string } |
+	{ error: 'invalid-url' | 'live' | 'failed'; message: string };
 
 export class MediaService {
 	private youtube: Youtube;
@@ -83,6 +86,29 @@ export class MediaService {
 			logger.error("Failed to get Twitch stream URL:", error);
 			return null;
 		}
+	}
+
+	public async saveYouTubeVideo(input: unknown): Promise<YouTubeDownloadResult> {
+		const url = youtubeVideoUrl(input);
+		if (!url) return { error: 'invalid-url', message: 'Enter a link to a single YouTube video.' };
+
+		try {
+			const existing = savedVideo(url);
+			if (existing) return { filename: path.basename(existing) };
+
+			await downloadExecutable();
+			const video = await this.youtube.getVideoInfo(url);
+			if (video?.videoDetails?.isLiveContent) {
+				return { error: 'live', message: 'This broadcast is live. Try again once the recording is available.' };
+			}
+			if (video) {
+				const file = await this.downloadYouTubeVideo(url, video.title);
+				if (file) return { filename: path.basename(file) };
+			}
+		} catch (error) {
+			logger.error('Failed to save YouTube video:', error);
+		}
+		return { error: 'failed', message: 'Could not download the YouTube video. Check that the video is available and try again.' };
 	}
 
 	public async downloadYouTubeVideo(url: string, title?: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<string | null> {

@@ -18,6 +18,7 @@ import chunkUploadRoutes from "./routes/chunk-upload.js";
 import cookieRoutes from "./routes/cookies.js";
 import previewRoutes from "./routes/preview.js";
 import renameRoutes from "./routes/rename.js";
+import youtubeDownloadRoutes from "./routes/youtube-download.js";
 
 const app = express();
 
@@ -59,6 +60,7 @@ app.use('/', chunkUploadRoutes);
 app.use('/', cookieRoutes);
 app.use('/', previewRoutes);
 app.use('/', renameRoutes);
+app.use('/', youtubeDownloadRoutes);
 
 // Create necessary directories
 if (!fs.existsSync(config.videosDir)) {
